@@ -7,7 +7,11 @@ from bs4 import BeautifulSoup
 
 app = Flask(__name__)
 USER_AGENT = "LocalBusinessResearchTool/1.0 (personal desktop research)"
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 EMAIL_RE = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", re.I)
 PHONE_RE = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d\\s().-]{7,}\\d)(?!\\w)")
@@ -51,9 +55,25 @@ def collect_osm(keyword, location, limit, radius, log):
 out center tags {limit};
 """
     log("OpenStreetMap se data collect ho raha hai...")
-    r = requests.post(OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=120)
-    r.raise_for_status()
-    elements = r.json().get("elements", [])
+    elements = None
+    errors = []
+    for endpoint in OVERPASS_URLS:
+        try:
+            r = requests.post(endpoint, data={"data": query},
+                              headers={"User-Agent": USER_AGENT}, timeout=(15, 120))
+            r.raise_for_status()
+            elements = r.json().get("elements", [])
+            log(f"Data source connected: {urlparse(endpoint).netloc}")
+            break
+        except requests.RequestException as exc:
+            errors.append(f"{urlparse(endpoint).netloc}: {exc}")
+        except ValueError as exc:
+            errors.append(f"{urlparse(endpoint).netloc}: invalid API response ({exc})")
+    if elements is None:
+        raise RuntimeError(
+            "Render server kisi bhi OpenStreetMap Overpass server se connect nahi kar paaya. "
+            "Thodi der baad retry karein. Details: " + " | ".join(errors)
+        )
     kw = keyword.strip().lower()
     rows = []
     for el in elements:
