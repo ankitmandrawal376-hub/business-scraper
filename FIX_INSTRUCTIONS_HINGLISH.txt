@@ -1,0 +1,10 @@
+BUSINESS SCRAPER NETWORK FIX
+
+1. Is ZIP ko Extract karein.
+2. GitHub par business-scraper repository kholein.
+3. Add file > Upload files par click karein.
+4. Is folder ki app.py ko upload karke purani app.py replace karein.
+5. Commit changes dabayein.
+6. Render par service automatic redeploy hogi. Deploy complete hone ke baad website par dobara test karein.
+
+Is update mein 3 public Overpass endpoints fallback ke roop mein hain. Agar Render ka outbound network sab endpoints ko block karta hai, to fallback bhi kaam nahi karega; tab hosting/network configuration badalni padegi.
